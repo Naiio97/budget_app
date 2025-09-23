@@ -69,25 +69,30 @@ const TransactionsFeed = memo(function TransactionsFeed({
     const visible = sorted.slice(0, maxRows);
     return (
       <div className="glass overflow-hidden">
-        <table className="w-full text-sm">
-          <thead className="bg-white text-[var(--muted)]">
+        <table className="w-full text-xs sm:text-sm">
+          <thead className="bg-white text-[var(--muted)] text-[11px] sm:text-[12px]">
             <tr>
-              <th className="text-left px-4 py-2">Datum</th>
-              <th className="text-left px-4 py-2">Popis</th>
-              <th className="text-left px-4 py-2">Účet</th>
-              <th className="text-right px-4 py-2">Částka</th>
+              <th className="text-left px-2 sm:px-4 py-1.5">Datum</th>
+              <th className="text-left px-2 sm:px-4 py-1.5">Popis</th>
+              <th className="hidden sm:table-cell text-left px-2 sm:px-4 py-1.5">Účet</th>
+              <th className="text-right px-2 sm:px-4 py-1.5">Částka</th>
             </tr>
           </thead>
           <tbody>
             {visible.map(t=>(
               <tr key={t.id} className="border-t hairline hover:bg-white/50 transition">
-                <td className="px-4 py-2">{formatDateOnly(t.ts)}</td>
-                <td className="px-4 py-2">{t.rawDescription}</td>
-                <td className="px-4 py-2 text-[var(--muted)] text-sm">
+                <td className="px-2 sm:px-4 py-1.5 whitespace-nowrap text-[12px]">{formatDateOnly(t.ts)}</td>
+                <td className="px-2 sm:px-4 py-1.5">
+                  <div className="font-medium text-[12px] truncate leading-tight">{t.rawDescription}</div>
+                  <div className="sm:hidden text-[10px] text-[var(--muted)] truncate leading-snug">
+                    {t.accountName ? (t.accountDisplayName || t.accountName) : '-'}
+                  </div>
+                </td>
+                <td className="hidden sm:table-cell px-2 sm:px-4 py-1.5 text-[var(--muted)] text-sm">
                   {t.accountName ? (t.accountDisplayName || t.accountName) : '-'}
                 </td>
-                <td className={"px-4 py-2 text-right " + (t.amountCZK<0?"text-[color:var(--danger)]":"text-[color:var(--success)]")}>
-                  {fmtCZK(t.amountCZK)}
+                <td className={"px-2 sm:px-4 py-1.5 text-right tabular-nums min-w-[84px] sm:min-w-[96px] " + (t.amountCZK<0?"text-[color:var(--danger)]":"text-[color:var(--success)]")}>
+                  <span className="text-[12px] sm:text-[13px]">{fmtCZK(t.amountCZK)}</span>
                 </td>
               </tr>
             ))}

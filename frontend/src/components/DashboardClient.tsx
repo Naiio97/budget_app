@@ -15,14 +15,18 @@ export default function DashboardClient({
   transactions,
   categories,
   tradingTotalCZK = 0,
+  initialYear,
+  initialMonth,
 }: {
   accounts: Array<{ id: string; accountName: string; provider: string; balanceCZK: number; customName?: string | null; isVisible: boolean; institutionLogo?: string | null }>;
   transactions: TxRow[];
   categories: Array<{ id: string; name: string }>;
   tradingTotalCZK?: number;
+  initialYear?: number;
+  initialMonth?: number;
 }) {
-  const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
-  const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth());
+  const [selectedYear, setSelectedYear] = useState(initialYear ?? new Date().getFullYear());
+  const [selectedMonth, setSelectedMonth] = useState(initialMonth ?? new Date().getMonth());
   // Odebráno: tvorba rozpočtové oblasti z dashboardu
 
   const currentYear = selectedYear;
@@ -76,7 +80,7 @@ export default function DashboardClient({
   return (
     <>
     <div className="space-y-4">
-      <div className="glass p-4 space-y-4">
+      <div className="glass p-3 sm:p-4 space-y-3 sm:space-y-4">
         <div className="flex flex-wrap items-center gap-2 relative">
           <PortalDropdown
             value={selectedYear}
@@ -111,7 +115,7 @@ export default function DashboardClient({
         {/* Tlačítko pro vytvoření oblasti bylo přesunuto na stránku Rozpočet */}
       </div>
 
-      <div className="grid gap-4 grid-cols-1 sm:grid-cols-4">
+      <div className="grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
         <Card title="Celkový zůstatek" value={fmt(totalBalance)} color="var(--accent)" />
         <Card title="Prijmy" value={fmt(sumIncome)} color="var(--success)" />
         <Card title="Vydaje" value={fmt(sumExpense)} color="var(--danger)" />
@@ -124,7 +128,7 @@ export default function DashboardClient({
       </div>
 
       <div className="space-y-2">
-        <h3 className="text-lg font-semibold">Transakce - {monthNames[selectedMonth]} {selectedYear}</h3>
+        <h3 className="text-base sm:text-lg font-semibold">Transakce - {monthNames[selectedMonth]} {selectedYear}</h3>
         <TransactionsFeed rows={filteredTransactions} mode="compact" maxRows={5} categories={categories} />
       </div>
     </div>
@@ -135,9 +139,9 @@ export default function DashboardClient({
 
 const Card = memo(function Card({ title, value, color }: { title: string; value: string; color?: string }) {
   return (
-    <div className="glass p-5 transition-transform duration-200 hover:scale-[1.01] in-pop">
-      <div className="text-[13px] text-[var(--muted)] mb-1">{title}</div>
-      <div className="text-3xl font-semibold tracking-tight" style={color ? { color } : undefined}>
+    <div className="glass p-4 sm:p-5 transition-transform duration-200 hover:scale-[1.01] in-pop">
+      <div className="text-[12px] sm:text-[13px] text-[var(--muted)] mb-1">{title}</div>
+      <div className="text-2xl sm:text-3xl font-semibold tracking-tight" style={color ? { color } : undefined}>
         {value}
       </div>
     </div>

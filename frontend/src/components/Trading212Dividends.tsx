@@ -53,7 +53,7 @@ export default function Trading212Dividends() {
           <tbody>
             {items.map((d, idx) => (
               <tr key={idx} className="border-t hairline">
-                <td className="px-2 py-1">{new Date(d.paidOn).toLocaleDateString('cs-CZ')}</td>
+                <td className="px-2 py-1">{new Date(d.paidOn).toLocaleDateString('cs-CZ', { timeZone: 'Europe/Prague' })}</td>
                 <td className="px-2 py-1">{d.ticker}</td>
                 <td className="px-2 py-1 text-right">{fmt(d.amount)}</td>
                 <td className="px-2 py-1">{d.reference || ''}</td>

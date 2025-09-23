@@ -1,4 +1,5 @@
 ﻿import { prisma } from "@/lib/prisma";
+import { nowInCzechTimeZone } from "@/lib/dateUtils";
 import DashboardClient from "../components/DashboardClient";
 
 export default async function Page() {
@@ -74,12 +75,19 @@ export default async function Page() {
 
   const categoriesForClient = (categories as Array<any>).map((c: any) => ({ id: c.id, name: c.name }));
 
+  // Stabilní aktuální datum/čas pro klienta (zabrání SSR/CSR nesouladu)
+  const now = nowInCzechTimeZone();
+  const initialYear = now.getFullYear();
+  const initialMonth = now.getMonth();
+
   return (
     <DashboardClient
       accounts={accountsForClient}
       transactions={rows}
       categories={categoriesForClient}
       tradingTotalCZK={tradingTotalCZK}
+      initialYear={initialYear}
+      initialMonth={initialMonth}
     />
   );
 }

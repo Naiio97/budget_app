@@ -48,7 +48,7 @@ export default function Trading212Transactions() {
           <tbody>
             {items.map((t, idx) => (
               <tr key={idx} className="border-t hairline">
-                <td className="px-2 py-1">{new Date(t.dateTime).toLocaleString('cs-CZ')}</td>
+                <td className="px-2 py-1">{new Date(t.dateTime).toLocaleString('cs-CZ', { timeZone: 'Europe/Prague' })}</td>
                 <td className="px-2 py-1">{t.type}</td>
                 <td className={`px-2 py-1 text-right ${t.amount>=0?'text-green-600':'text-red-600'}`}>{fmt(t.amount)}</td>
                 <td className="px-2 py-1">{t.reference || ''}</td>

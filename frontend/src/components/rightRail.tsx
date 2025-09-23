@@ -10,7 +10,7 @@ import { useRouter as useNav } from "next/navigation";
 import { buildFxMap, toCZK } from "@/lib/fx";
 
 
-export default function RightRail({ accounts }: { accounts: Account[] }) {
+export default function RightRail({ accounts, initialTradingTotalCZK = 0, initialT212 }: { accounts: Account[]; initialTradingTotalCZK?: number; initialT212?: { positions: Array<{ ticker: string; quantity: number; price: number; currency: string }>; cash: { amount: number; currency: string } | null } }) {
   const [primaryId, setPrimaryId] = useState<string | null>(null);
   const [hasRealAccounts, setHasRealAccounts] = useState(false);
   const router = useRouter();
@@ -207,7 +207,7 @@ export default function RightRail({ accounts }: { accounts: Account[] }) {
         <div className="mb-2">
           <h2 className="text-lg font-semibold tracking-tight">Trading 212</h2>
         </div>
-        <T212Mini />
+        <T212Mini initialTotalCZK={initialTradingTotalCZK} initial={initialT212} />
       </div>
       
       {primaryId && (
@@ -224,19 +224,29 @@ export default function RightRail({ accounts }: { accounts: Account[] }) {
   );
 }
 
-function T212Mini() {
-  const [loading, setLoading] = useState(true);
+function T212Mini({ initialTotalCZK = 0, initial }: { initialTotalCZK?: number; initial?: { positions: Array<{ ticker: string; quantity: number; price: number; currency: string }>; cash: { amount: number; currency: string } | null } }) {
+  const [loading, setLoading] = useState<boolean>(!initial);
   const [error, setError] = useState<string | null>(null);
-  const [positions, setPositions] = useState<Array<{ ticker: string; quantity: number; curPrice?: number; currentPrice?: number; currency?: string }>>([]);
-  const [cash, setCash] = useState<number | null>(null);
-  const [currency, setCurrency] = useState<string>('EUR');
+  const [positions, setPositions] = useState<Array<{ ticker: string; quantity: number; curPrice?: number; currentPrice?: number; currency?: string }>>(
+    initial?.positions ? initial.positions.map(p=>({ ticker:p.ticker, quantity:p.quantity, curPrice:p.price, currency:p.currency })) : []
+  );
+  const [cash, setCash] = useState<number | null>(initial?.cash ? initial.cash.amount : null);
+  const [currency, setCurrency] = useState<string>(initial?.cash?.currency || initial?.positions?.[0]?.currency || 'EUR');
   const [fx, setFx] = useState<Record<string, { amount: number; rate: number }> | null>(null);
+  const [prefillCZK] = useState<number>(initialTotalCZK);
+  const [lastSync, setLastSync] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
+    if (initial) {
+      // Máme data ze serveru → nenačítej nic z API
+      setLoading(false);
+      return () => { cancelled = true; };
+    }
     (async ()=>{
       try {
         setLoading(true); setError(null);
+        // Preferuj data ze serveru, fallback API jen pokud nejsou
         const [pRes, cRes] = await Promise.all([
           fetch('/api/integrations/t212/db/portfolio', { cache: 'no-store' }),
           fetch('/api/integrations/t212/db/cash', { cache: 'no-store' })
@@ -256,9 +266,10 @@ function T212Mini() {
     return ()=>{ cancelled = true; };
   }, []);
 
-  // Load latest FX for CZK conversion
+  // Load latest FX for CZK conversion (pouze pokud nemáme předpočítané hodnoty)
   useEffect(() => {
     let cancelled = false;
+    if (initial) return () => { cancelled = true; };
     (async ()=>{
       try {
         const res = await fetch('/api/fx/latest', { cache: 'no-store' });
@@ -273,11 +284,43 @@ function T212Mini() {
     return ()=>{ cancelled = true; };
   }, []);
 
-  if (loading) return <div className="text-[13px] text-[var(--muted)]">Načítám…</div>;
+  // Načti poslední snapshot (pro zobrazení data poslední synchronizace)
+  useEffect(() => {
+    let cancelled = false;
+    (async ()=>{
+      try {
+        const res = await fetch('/api/integrations/t212/db/snapshots', { cache: 'no-store' });
+        if (!res.ok) return;
+        const arr = await res.json();
+        if (cancelled) return;
+        const id = Array.isArray(arr) && arr.length ? arr[arr.length - 1]?.id : null;
+        if (id) setLastSync(String(id));
+      } catch {}
+    })();
+    return ()=>{ cancelled = true; };
+  }, []);
+
+  if (loading) return (
+    <div>
+      {prefillCZK ? (
+        <div>
+          <div className="text-lg font-semibold">{new Intl.NumberFormat('cs-CZ',{ style:'currency', currency:'CZK'}).format(prefillCZK)}</div>
+          <div className="text-[12px] text-[var(--muted)]">Načítám detail…</div>
+        </div>
+      ) : (
+        <div className="text-[13px] text-[var(--muted)]">Načítám…</div>
+      )}
+    </div>
+  );
   if (error) return <div className="text-[13px] text-red-600">{error}</div>;
 
   const fmt = (n:number)=> new Intl.NumberFormat('cs-CZ',{ style:'currency', currency}).format(n);
   const priceOf = (p:any)=> (p.curPrice ?? p.currentPrice ?? 0);
+  const formattedLastSync = useMemo(() => {
+    if (!lastSync || lastSync.length !== 8) return '';
+    const iso = `${lastSync.slice(0,4)}-${lastSync.slice(4,6)}-${lastSync.slice(6,8)}`;
+    return formatDateOnly(iso);
+  }, [lastSync]);
 
   return (
     <div className="space-y-2">
@@ -286,7 +329,7 @@ function T212Mini() {
         const czk = fx ? toCZK(total, currency, fx) : null;
         return (
           <div>
-            <div className="text-lg font-semibold">{new Intl.NumberFormat('cs-CZ',{ style:'currency', currency:'CZK'}).format(czk ?? 0)}</div>
+            <div className="text-lg font-semibold">{new Intl.NumberFormat('cs-CZ',{ style:'currency', currency:'CZK'}).format((czk ?? 0) || prefillCZK)}</div>
             <div className="text-[12px] text-[var(--muted)]">≈ {fmt(total)} ({currency})</div>
           </div>
         );
@@ -300,6 +343,7 @@ function T212Mini() {
         ))}
         {positions.length===0 && <div className="text-[13px] text-[var(--muted)]">Žádné pozice</div>}
       </div>
+      <div className="text-[12px] text-[var(--muted)]">Poslední sync: {formattedLastSync || '—'}</div>
     </div>
   );
 }

@@ -10,12 +10,15 @@ interface AccountPageClientProps {
   initialTransactions?: TxRow[];
   initialAccounts?: Array<{ id: string; accountName: string; provider: string; customName?: string | null }>;
   initialCategories?: Array<{ id: string; name: string }>;
+  initialYear?: number;
+  initialMonth?: number;
+  canEditTransactions?: boolean;
 }
 
 const fmtCZK = (n: number) =>
   new Intl.NumberFormat("cs-CZ", { style: "currency", currency: "CZK" }).format(n); // n je už v korunách
 
-export default function AccountPageClient({ accountId, initialTransactions, initialAccounts, initialCategories }: AccountPageClientProps) {
+export default function AccountPageClient({ accountId, initialTransactions, initialAccounts, initialCategories, initialYear, initialMonth, canEditTransactions = false }: AccountPageClientProps) {
   const loading = false;
   const error: string | null = null;
   const transactions = initialTransactions ?? [];
@@ -26,8 +29,8 @@ export default function AccountPageClient({ accountId, initialTransactions, init
   const [hasMore, setHasMore] = useState(true);
 
   // State pro filtry roku a měsíce
-  const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
-  const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth());
+  const [selectedYear, setSelectedYear] = useState(initialYear ?? new Date().getFullYear());
+  const [selectedMonth, setSelectedMonth] = useState(initialMonth ?? new Date().getMonth());
   
   const currentMonthTxs = useMemo(() => {
     return transactions.filter(t => {
@@ -54,7 +57,7 @@ export default function AccountPageClient({ accountId, initialTransactions, init
 
   // Inicializuj filtry s transakcemi
   useEffect(() => {
-    setFilteredTransactions(transactions.slice(0, 10));
+    setFilteredTransactions(transactions.slice(0, 50));
   }, [transactions]);
 
   const handleLoadMore = useCallback(async () => {
@@ -166,6 +169,7 @@ export default function AccountPageClient({ accountId, initialTransactions, init
         showLoadMoreButton={true}
         loadMoreLabel="Načíst další"
         loadingLabel="Načítám…"
+        showActions={canEditTransactions}
       />
     </div>
   );

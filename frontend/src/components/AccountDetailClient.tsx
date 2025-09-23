@@ -21,9 +21,14 @@ interface AccountDetailClientProps {
   transactions?: any[];
   categories?: Array<{ id: string; name: string }>;
   accounts?: Array<{ id: string; accountName: string; provider: string; customName?: string | null }>;
+  initialEnvelopes?: Array<{ id: string; name: string; amountCZK: number }>;
+  initialTransferLog?: Array<{ id: string; ts: string; amountCZK: number; note: string; fromId: string | null; toId: string | null }>;
+  initialYear?: number;
+  initialMonth?: number;
+  initialHasMore?: boolean;
 }
 
-export default function AccountDetailClient({ account: initialAccount, transactions, categories, accounts }: AccountDetailClientProps) {
+export default function AccountDetailClient({ account: initialAccount, transactions, categories, accounts, initialEnvelopes, initialTransferLog, initialYear, initialMonth, initialHasMore }: AccountDetailClientProps) {
   const [account, setAccount] = useState<Account>(initialAccount);
   const router = useRouter();
   const [newTxOpen, setNewTxOpen] = useState(false);
@@ -42,11 +47,12 @@ export default function AccountDetailClient({ account: initialAccount, transacti
   const [newTxAmount, setNewTxAmount] = useState<string>("");
   const [newTxDesc, setNewTxDesc] = useState<string>("");
   const [newTxCategoryId, setNewTxCategoryId] = useState<string | "" | null>("");
+  const [newTxIsIncome, setNewTxIsIncome] = useState<boolean>(false);
   const [creating, setCreating] = useState(false);
 
   // Envelopes (obálky) z API
   type Envelope = { id: string; name: string; amountCZK: number };
-  const [envelopes, setEnvelopes] = useState<Envelope[]>([]);
+  const [envelopes, setEnvelopes] = useState<Envelope[]>(initialEnvelopes || []);
   const [envName, setEnvName] = useState("");
   const [envAmount, setEnvAmount] = useState("");
   const [activeEnvelope, setActiveEnvelope] = useState<Envelope | null>(null);
@@ -56,7 +62,7 @@ export default function AccountDetailClient({ account: initialAccount, transacti
   const [transferAmount, setTransferAmount] = useState<string>("");
   const [transferNote, setTransferNote] = useState<string>("");
   const [transferring, setTransferring] = useState(false);
-  const [transferLog, setTransferLog] = useState<Array<{ id: string; ts: string; amountCZK: number; note: string; fromName: string; toName: string }>>([]);
+  const [transferLog, setTransferLog] = useState<Array<{ id: string; ts: string; amountCZK: number; note: string; fromName: string; toName: string }>>(initialTransferLog || []);
   const [transferOpen, setTransferOpen] = useState(false);
   // state pro modal zůstatku
   const [balDate, setBalDate] = useState<string>("");
@@ -68,7 +74,8 @@ export default function AccountDetailClient({ account: initialAccount, transacti
     try {
       setCreating(true);
       const iso = new Date(`${newTxDateOnly}T${newTxTime}`).toISOString();
-      const amt = Math.round(Number(newTxAmount) || 0);
+      const amtRaw = Math.round(Number(newTxAmount) || 0);
+      const amt = newTxIsIncome ? Math.abs(amtRaw) : -Math.abs(amtRaw);
       const res = await fetch(`/api/accounts/${account.id}/transactions`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -216,41 +223,19 @@ function TimePicker24({ value, onChange }: { value: string; onChange: (v: string
     };
   }, [account.id]);
 
-  // Načíst obálky ze serveru
+  // Inicializuj transfer log z props a obohatit o názvy obálek
   useEffect(() => {
-    let cancelled = false;
-    async function load() {
-      if (!account?.id) return;
-      try {
-        const res = await fetch(`/api/accounts/${account.id}/envelopes`, { cache: 'no-store' });
-        if (!res.ok) throw new Error('Nepodařilo se načíst obálky');
-        const data = await res.json();
-        if (!cancelled) setEnvelopes(Array.isArray(data) ? data : []);
-      } catch {
-        if (!cancelled) setEnvelopes([]);
-      }
-    }
-    load();
-    return () => { cancelled = true; };
-  }, [account?.id]);
-
-  // Načíst log přesunů
-  useEffect(() => {
-    let cancelled = false;
-    async function loadLog() {
-      if (!account?.id) return;
-      try {
-        const res = await fetch(`/api/accounts/${account.id}/envelopes/transfers`, { cache: 'no-store' });
-        if (!res.ok) throw new Error('Nepodařilo se načíst log');
-        const data = await res.json();
-        if (!cancelled) setTransferLog(Array.isArray(data) ? data : []);
-      } catch {
-        if (!cancelled) setTransferLog([]);
-      }
-    }
-    loadLog();
-    return () => { cancelled = true; };
-  }, [account?.id]);
+    if (!initialTransferLog) { setTransferLog([]); return; }
+    const idToName = new Map(envelopes.map(e=>[e.id, e.name] as const));
+    setTransferLog(initialTransferLog.map(t=> ({
+      id: t.id,
+      ts: t.ts,
+      amountCZK: t.amountCZK,
+      note: t.note,
+      fromName: t.fromId ? (idToName.get(t.fromId) || '—') : '—',
+      toName: t.toId ? (idToName.get(t.toId) || '—') : '—',
+    })));
+  }, [initialTransferLog, envelopes]);
 
   return (
     <div className="space-y-3">
@@ -335,6 +320,20 @@ function TimePicker24({ value, onChange }: { value: string; onChange: (v: string
                     value={newTxAmount}
                     onChange={(e)=>setNewTxAmount(e.target.value)}
                   />
+                <div className="mt-1 flex items-center gap-1">
+                  <button
+                    className={(newTxIsIncome?"bg-black/5 ":"") + "px-2 py-0.5 rounded text-xs hover:bg-black/10"}
+                    onClick={(e)=>{ e.preventDefault(); setNewTxIsIncome(true); }}
+                    type="button"
+                    title="Příjem"
+                  >Příjem</button>
+                  <button
+                    className={(!newTxIsIncome?"bg-black/5 ":"") + "px-2 py-0.5 rounded text-xs hover:bg-black/10"}
+                    onClick={(e)=>{ e.preventDefault(); setNewTxIsIncome(false); }}
+                    type="button"
+                    title="Výdaj"
+                  >Výdaj</button>
+                </div>
                 </div>
                 <div className="md:col-span-2">
                   <label className="block text-[11px] text-[var(--muted)] mb-1">Popis</label>
@@ -367,7 +366,8 @@ function TimePicker24({ value, onChange }: { value: string; onChange: (v: string
                       try {
                         setCreating(true);
                         const iso = new Date(`${newTxDateOnly}T${newTxTime}`).toISOString();
-                        const amt = Math.round(Number(newTxAmount) || 0);
+                        const amtRaw = Math.round(Number(newTxAmount) || 0);
+                        const amt = newTxIsIncome ? Math.abs(amtRaw) : -Math.abs(amtRaw);
                         const res = await fetch(`/api/accounts/${account.id}/transactions`, {
                           method: 'POST',
                           headers: { 'Content-Type': 'application/json' },
@@ -617,7 +617,7 @@ function TimePicker24({ value, onChange }: { value: string; onChange: (v: string
           <div className="flex items-center justify-between mb-2">
             <div className="text-sm font-medium">Obálky (spořicí cíle)</div>
             <div className="flex items-center gap-2">
-              <div className="text-[12px] text-[var(--muted)]">Zůstatek účtu: {new Intl.NumberFormat('cs-CZ',{style:'currency',currency:'CZK'}).format((account as any).balanceCZK || 0)}</div>
+                  <div className="text-[12px] text-[var(--muted)]">Zůstatek účtu: {new Intl.NumberFormat('cs-CZ',{style:'currency',currency:'CZK'}).format((account as any).balanceCZK || 0)}</div>
               <button className="px-2 py-1 text-xs glass rounded hover:bg-black/5" onClick={()=>setTransferOpen(true)} title="Přesun mezi obálkami">Přesun</button>
             </div>
           </div>
@@ -639,7 +639,7 @@ function TimePicker24({ value, onChange }: { value: string; onChange: (v: string
               <div className="space-y-1">
                 {transferLog.map(item => (
                   <div key={item.id} className="text-[13px] flex justify-between">
-                    <div className="truncate mr-2">{new Date(item.ts).toLocaleString('cs-CZ')} – {item.fromName} → {item.toName}</div>
+                    <div className="truncate mr-2">{new Date(item.ts).toLocaleString('cs-CZ', { timeZone: 'Europe/Prague' })} – {item.fromName} → {item.toName}</div>
                     <div className="font-medium">{new Intl.NumberFormat('cs-CZ',{style:'currency',currency:'CZK'}).format(item.amountCZK)}</div>
                   </div>
                 ))}
@@ -663,7 +663,7 @@ function TimePicker24({ value, onChange }: { value: string; onChange: (v: string
         )
       }
 
-      <AccountPageClient accountId={account.id} initialTransactions={transactions} initialCategories={categories} initialAccounts={accounts} />
+      <AccountPageClient accountId={account.id} initialTransactions={transactions} initialCategories={categories} initialAccounts={accounts} initialYear={initialYear} initialMonth={initialMonth} canEditTransactions={!account.connectionId} />
     </div>
   );
 }
