@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Fragment, useEffect, useMemo, useState } from "react";
+import { nowInCzechTimeZone } from "@/lib/dateUtils";
 
 type Category = { id: string; name: string; groupId?: string | null; groupName?: string | null };
 type CategoryGroup = { id: string; name: string; order: number };
@@ -11,7 +12,7 @@ const fmtCZK = (n:number)=> new Intl.NumberFormat("cs-CZ",{ style:"currency", cu
 const yyyymm = (year:number, month:number)=> `${year}-${String(month+1).padStart(2,'0')}`;
 
 export default function BudgetDetailsPage() {
-  const now = new Date();
+  const now = nowInCzechTimeZone();
   const [categories, setCategories] = useState<Category[]>([]);
   const [groups, setGroups] = useState<CategoryGroup[]>([]);
   const [rows, setRows] = useState<TxRow[]>([]);

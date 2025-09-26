@@ -1,6 +1,7 @@
 // app/layout.tsx
 import type { Metadata } from "next";
 import "./globals.css";
+import { Urbanist } from "next/font/google";
 import SideNavBar from "@/components/sideNavBar";
 import RightRail from "@/components/rightRail";
 import { prisma } from "@/lib/prisma";
@@ -11,6 +12,8 @@ export const metadata: Metadata = {
   title: "Budget App",
   description: "Osobní rozpočet",
 };
+
+const urbanist = Urbanist({ subsets: ["latin"], display: "swap" });
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const accounts = await (prisma as any).account.findMany({
@@ -71,28 +74,26 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang="cs" suppressHydrationWarning>
       {/* stránka se scrolluje CELÁ jako jeden proud */}
-      <body className="bg-liquid overflow-y-auto md:overflow-y-hidden">
+      <body className={`bg-liquid overflow-y-auto overflow-x-hidden ${urbanist.className}`}>
         {/* žádný sticky ani fixní výšky na sloupcích */}
         <div className="md:hidden px-3 sm:px-4 pt-3">
           <MobileTopBar accounts={accountsForClient} initialTradingTotalCZK={initialTradingTotalCZK} initialT212={{ positions: initialT212Positions, cash: initialT212Cash }} />
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-[220px_1fr_280px] lg:grid-cols-[220px_1fr_300px] gap-3 sm:gap-4 px-3 sm:px-4 py-4 sm:py-6 items-start min-h-screen">
-          <aside className="hidden md:block">
-            {/* jen vizuální „sloupec“, bez scrollu a bez sticky */}
-            <div className="p-2 rounded-2xl min-h-[calc(100dvh-48px)]">
-              <SideNavBar />
-            </div>
-          </aside>
-
-          <main className="space-y-4 sm:space-y-6">
-            {children}
-          </main>
-
-          <aside className="hidden md:block">
-            <div className="space-y-4">
-              <RightRail accounts={accountsForClient} initialTradingTotalCZK={initialTradingTotalCZK} initialT212={{ positions: initialT212Positions, cash: initialT212Cash }} />
-            </div>
-          </aside>
+        <div className="px-3 sm:px-4 py-4 sm:py-6">
+          {/* Top nav bar uprostřed */}
+          <div className="mb-3 flex justify-center">
+            <SideNavBar />
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-[1fr_300px] lg:grid-cols-[1fr_320px] gap-3 sm:gap-4 items-start">
+              <main className="space-y-4 sm:space-y-6">
+                {children}
+              </main>
+              <aside className="hidden md:block">
+                <div className="space-y-4">
+                  <RightRail accounts={accountsForClient} initialTradingTotalCZK={initialTradingTotalCZK} initialT212={{ positions: initialT212Positions, cash: initialT212Cash }} />
+                </div>
+              </aside>
+          </div>
         </div>
         <Toaster />
       </body>

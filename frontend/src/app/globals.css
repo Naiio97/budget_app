@@ -3,17 +3,19 @@
 /* Liquid Glass – světlo */
 :root{
   --bg:#f2f2f7;                /* Apple-like light canvas */
-  --ink:#1c1c1e;               /* primární text */
-  --muted:#6e6e73;             /* sekundární text */
-  --stroke:rgba(0,0,0,.08);    /* hairline */
-  --panel:rgba(255,255,255,.72); /* velké plochy (víc transparent) */
-  --card:rgba(255,255,255,.86);  /* karty (méně transparent) */
-  --accent:#007aff;            /* Apple modrá */
-  --success:#34c759;           /* Apple zelená */
-  --danger:#ff3b30;            /* Apple červená */
-  --blur:20px;
+  --ink:#000000;               /* výraznější primární text (tmavší) */
+  --muted:#3f4652;             /* sytější sekundární text */
+  --stroke:rgba(0, 0, 0, 0.08);    /* hairline */
+  --panel:rgba(255,255,255,.68); /* velké plochy (víc transparent) */
+  --card:rgba(255,255,255,.9);   /* karty (méně transparent) */
+  --accent:#0077d8;            /* příjemná modrá
+                                 ze screenshotu */
+  --success:#00b91f;           /* Apple zelená */
+  --danger:#fd170a;            /* Apple červená */
+  --blur:28px;
   --page-gutter: clamp(16px, 5vw, 48px); /* adaptivní vnitřní okraj */
   --page-max: 1200px;                    /* užší plátno, víc vzduchu */
+  --bg-photo: url('/bg.jpg');            /* cesta k podkladové fotce */
 }
 
 .safe {
@@ -26,7 +28,14 @@ html, body { margin: 0; }
 body{
   background: var(--bg);
   color: var(--ink);
-  font-family: -apple-system,BlinkMacSystemFont,"SF Pro","Inter",system-ui,sans-serif;
+}
+
+/* Automatické chování scrollu: žádný scroll, dokud obsah nepřesáhne viewport */
+.page-auto-scroll{ overflow-y: auto; }
+
+/* zvýraznění nadpisů a čísel bez změny markup */
+h1,h2,h3,.font-semibold,.font-bold{
+  text-shadow: 0 1px 0 rgba(255,255,255,.4);
 }
 
 /* Liquid gradient + jemný šum (pozadí pro celé plátno) */
@@ -34,10 +43,18 @@ body{
   position: relative;
   isolation: isolate;
   background:
-    radial-gradient(1200px 600px at 70% -10%, rgba(0,122,255,0.20), transparent 60%),
-    radial-gradient(1000px 500px at 10% 20%, rgba(52,199,89,0.18), transparent 60%),
-    radial-gradient(800px 400px  at 80% 90%, rgba(255,59,48,0.10), transparent 60%),
+    radial-gradient(1200px 700px at 70% -10%, rgba(77,171,247,0.35), transparent 60%),
+    radial-gradient(1100px 520px at 12% 28%, rgba(255,165,0,0.26), transparent 62%),
+    radial-gradient(900px 460px  at 82% 92%, rgba(77,171,247,0.18), transparent 62%),
+    var(--bg-photo) center/cover fixed no-repeat,
     var(--bg);
+}
+.bg-liquid::before{
+  content:"";
+  position:absolute; inset:-6% -6% -6% -6%; z-index:0;
+  background: none; /* bez mléčného závoje */
+  filter: none;
+  pointer-events:none;
 }
 .bg-liquid::after{
   content:"";
@@ -48,10 +65,35 @@ body{
 
 /* Sklo (karty/panely) */
 .glass{
-  backdrop-filter: blur(var(--blur)) saturate(170%);
-  border: 1px solid var(--stroke);
-  border-radius: 20px;
-  box-shadow: 0 8px 24px rgba(0,0,0,.06), 0 1px 0 rgba(255,255,255,.6) inset;
+  position: relative;
+  background: linear-gradient(135deg, rgba(255,255,255,.72), rgba(255,255,255,.28));
+  backdrop-filter: blur(var(--blur)) saturate(180%) brightness(1.02);
+  -webkit-backdrop-filter: blur(var(--blur)) saturate(180%) brightness(1.02);
+  border: 1px solid rgba(255,255,255,.55);
+  border-radius: 24px;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.65),   /* horní highlight */
+    inset 0 -1px 0 rgba(0,0,0,.06),        /* spodní ztmavení */
+    0 18px 44px rgba(20,40,80,.14),        /* vnější měkký stín */
+    0 0 0 1px rgba(255,255,255,.10) inset; /* slabý vnitřní okraj */
+}
+
+.glass::before{
+  content: "";
+  position: absolute; inset: 0; pointer-events: none;
+  border-radius: inherit;
+  background: radial-gradient(1200px 600px at -10% -20%, rgba(255,255,255,.55), transparent 60%);
+  opacity: .55;
+}
+
+.glass::after{
+  content: "";
+  position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.22), rgba(255,255,255,0) 35%),
+    linear-gradient(90deg, rgba(255,255,255,.12), rgba(255,255,255,0) 30%);
+  mix-blend-mode: screen;
+  opacity: .6;
 }
 
 /* Tenké čáry */
@@ -64,7 +106,7 @@ body{
 .panel-solid{
   background: #fff;                 /* světle: čistě bílé */
   border: 1px solid var(--stroke);
-  border-radius: 12px;
+  border-radius: 16px;
   box-shadow: 0 12px 30px rgba(0,0,0,.12);
 }
 
@@ -72,7 +114,7 @@ body{
   background: rgba(255, 255, 255, 0.95);
   backdrop-filter: blur(12px) saturate(180%);
   border: 1px solid rgba(0,0,0,0.08);
-  border-radius: 16px;
+  border-radius: 20px;
   box-shadow: 0 8px 24px rgba(0,0,0,0.15);
   position: absolute;
   z-index: 9999;
@@ -95,6 +137,9 @@ body{
   background-size: 400% 100%;
   animation: shimmer 1.2s infinite;
 }
+
+/* utilita pro vyšší grafy (jak jste změnil na h-100) */
+.h-100{ height: 28rem; }
 
 /* Chrome, Safari, Edge */
 .hide-scrollbar::-webkit-scrollbar {
@@ -128,3 +173,12 @@ body{
 .decent-scrollbar::-webkit-scrollbar-thumb:hover {
   background: rgba(0, 0, 0, 0.1);
 }
+
+/* Segmented control a ikony podle reference */
+.seg{ display:inline-flex; gap:6px; padding:6px; border-radius:9999px; border:1px solid rgba(255,255,255,.45); background: rgba(255,255,255,.18); backdrop-filter: blur(16px) saturate(150%); -webkit-backdrop-filter: blur(16px) saturate(150%); }
+.seg-btn{ padding:6px 14px; border-radius:9999px; font-size:12px; color: var(--muted); background: transparent; border: 1px solid transparent; transition: background .2s, color .2s, box-shadow .2s; }
+.seg-btn:hover{ background: rgba(255,255,255,.22); color: var(--ink); }
+.seg-btn.active{ background:#fff; color: var(--ink); box-shadow: 0 2px 8px rgba(0,0,0,.10); }
+
+.icon-ghost{ width:34px; height:34px; display:inline-flex; align-items:center; justify-content:center; border-radius:9999px; border:1px solid rgba(255,255,255,.45); background: rgba(255,255,255,.14); backdrop-filter: blur(12px) saturate(150%); -webkit-backdrop-filter: blur(12px) saturate(150%); color: var(--ink); opacity:.9; transition: transform .15s, background .2s; }
+.icon-ghost:hover{ transform: translateY(-1px); background: rgba(255,255,255,.22); }

@@ -2,42 +2,41 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { OverviewIcon, AccountsIcon, TransactionsIcon, BudgetIcon, InvestmentsIcon, RulesIcon, CategoriesIcon, SettingsIcon } from "./icons";
 
 const links = [
-  { href: "/", label: "Dashboard" },
-  { href: "/accounts", label: "Účty" },
-  { href: "/transactions", label: "Transakce" },
-  { href: "/budget", label: "Rozpočet" },
-  { href: "/investments", label: "Investice" },
-  { href: "/rules", label: "Pravidla" },
-  { href: "/categories", label: "Kategorie" },
-  { href: "/settings", label: "Nastavení" },
-];
+  { href: "/", label: "Overview", Icon: OverviewIcon, title: "Přehled" },
+  { href: "/accounts", label: "Accounts", Icon: AccountsIcon, title: "Účty" },
+  { href: "/transactions", label: "Transactions", Icon: TransactionsIcon, title: "Transakce" },
+  { href: "/budget", label: "Budget", Icon: BudgetIcon, title: "Rozpočet" },
+  { href: "/investments", label: "Investments", Icon: InvestmentsIcon, title: "Investice" },
+  { href: "/rules", label: "Rules", Icon: RulesIcon, title: "Pravidla" },
+  { href: "/categories", label: "Categories", Icon: CategoriesIcon, title: "Kategorie" },
+  { href: "/settings", label: "Settings", Icon: SettingsIcon, title: "Nastavení" },
+] as const;
 
 export default function SideNavBar() {
   const pathname = usePathname();
 
   return (
-    <aside className="hidden md:block px-2">
-      <div className="p-2 w-[184px]">
-        <div className="text-base font-semibold tracking-tight px-2 py-1 mb-2">💰 Budget</div>
-        <nav className="space-y-1">
-          {links.map((l) => {
-            const active = pathname === l.href || (l.href !== "/" && pathname.startsWith(l.href));
-            return (
-              <Link
-                key={l.href}
-                href={l.href}
-                className={`block px-3 py-2 rounded-xl text-sm transition
-                  ${active ? "glass" : "hover:bg-black/5"}`}
-                aria-current={active ? "page" : undefined}
-              >
-                {l.label}
-              </Link>
-            );
-          })}
-        </nav>
-      </div>
-    </aside>
+    <div className="hidden md:flex items-center justify-center w-full">
+      <nav className="glass rounded-full px-2 py-1 inline-flex items-center gap-2">
+        {links.map((l) => {
+          const active = pathname === l.href || (l.href !== "/" && pathname.startsWith(l.href));
+          return (
+            <Link key={l.href} href={l.href} title={l.title} aria-current={active ? "page" : undefined}>
+              {active ? (
+                <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white text-[13px] font-medium">
+                  <l.Icon size={16} />
+                  <span>{l.label}</span>
+                </span>
+              ) : (
+                <span className="icon-ghost" aria-hidden><l.Icon size={16} /></span>
+              )}
+            </Link>
+          );
+        })}
+      </nav>
+    </div>
   );
 }

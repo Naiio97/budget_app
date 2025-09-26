@@ -21,22 +21,27 @@ export default function MobileTopBar({ accounts, initialTradingTotalCZK, initial
   const pathname = usePathname();
   return (
     <div className="md:hidden">
-      <div className="glass rounded-xl px-3 py-2 flex items-center justify-between">
+      <div className="glass rounded-full px-3 py-2 flex items-center justify-between">
         <div className="font-semibold tracking-tight">💰 Budget</div>
-        <button
-          aria-label="Menu"
-          onClick={() => setOpen((v) => !v)}
-          className="px-2 py-1 text-sm rounded hover:bg-black/5"
-        >
-          Menu
-        </button>
-        <button
-          aria-label="Pravý panel"
-          onClick={() => setDrawer(true)}
-          className="ml-2 px-2 py-1 text-sm rounded hover:bg-black/5"
-        >
-          Panel
-        </button>
+        <div className="flex items-center gap-2">
+          <button aria-label="Overview" className="icon-ghost">▦</button>
+          <button aria-label="Share" className="icon-ghost">⤴</button>
+          <button aria-label="Settings" className="icon-ghost">⚙</button>
+          <button
+            aria-label="Menu"
+            onClick={() => setOpen((v) => !v)}
+            className="icon-ghost"
+          >
+            ☰
+          </button>
+          <button
+            aria-label="Pravý panel"
+            onClick={() => setDrawer(true)}
+            className="icon-ghost"
+          >
+            ⓘ
+          </button>
+        </div>
       </div>
       {open && (
         <nav className="mt-2 glass rounded-xl p-2">

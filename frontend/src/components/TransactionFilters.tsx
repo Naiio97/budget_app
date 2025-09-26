@@ -125,7 +125,7 @@ export default function TransactionFilters({
   };
 
   return (
-    <div className="glass p-2.5 space-y-2.5">
+    <div className="glass p-3 space-y-3">
       {/* Hledání */}
       <div className="flex items-center gap-2">
         <input
@@ -145,7 +145,7 @@ export default function TransactionFilters({
       </div>
 
       {/* Filtry */}
-      <div className="flex flex-wrap items-center gap-1.5 relative">
+      <div className="flex flex-wrap items-center gap-2 relative">
         {/* Rok - pouze pokud je povoleno */}
         {showYearMonth && (
           <PortalDropdown
@@ -153,9 +153,9 @@ export default function TransactionFilters({
             onChange={onYearChange || (() => {})}
             options={yearOptions}
             displayValue={(year) => year.toString()}
-            className="w-20"
+            className="w-24"
           >
-            {(year, index) => (
+            {(year) => (
               <>
                 {year}
                 {selectedYear === year && <span className="text-[var(--accent)] text-xs">●</span>}
@@ -171,9 +171,9 @@ export default function TransactionFilters({
             onChange={onMonthChange || (() => {})}
             options={monthNames.map((name, index) => index)}
             displayValue={(monthIndex) => monthNames[monthIndex]}
-            className="w-28"
+            className="w-36"
           >
-            {(monthIndex, _) => (
+            {(monthIndex) => (
               <>
                 {monthNames[monthIndex]}
                 {selectedMonth === monthIndex && <span className="text-[var(--accent)] text-xs">●</span>}
